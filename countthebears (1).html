@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Counting Bears to 5 with Audio (Windows Fix)</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            background-color: #f0f8ff;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 90vh;
+        }
+        h1 {
+            color: #333;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        p {
+            font-size: 1.5rem;
+            color: #555;
+            margin-bottom: 15px;
+        }
+        #play-directions-btn {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 10px 20px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: background-color 0.3s, transform 0.1s;
+        }
+        #play-directions-btn:hover {
+            background-color: #0056b3;
+        }
+        #play-directions-btn:active {
+            transform: scale(0.95);
+        }
+        .bear-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            max-width: 800px;
+        }
+        .bear-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .bear {
+            width: 120px;
+            height: 120px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            fill: #cccccc; 
+        }
+        .bear:hover {
+            transform: scale(1.05);
+        }
+        .bear.clicked {
+            fill: #ff9900; 
+            transform: scale(1.1) rotate(5deg);
+        }
+        .number-label {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #ff9900;
+            margin-top: 10px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .number-label.visible {
+            opacity: 1;
+        }
+        #success-message {
+            margin-top: 40px;
+            font-size: 3rem;
+            color: #28a745;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        .visible-message {
+            opacity: 1 !important;
+            animation: bounce 1s infinite;
+        }
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-20px);}
+            60% {transform: translateY(-10px);}
+        }
+    </style>
+</head>
+<body>
+
+    <h1>The Magic Pointer!</h1>
+    <p>Use your trackpad to click and count 5 bears.</p>
+    
+    <button id="play-directions-btn">🔊 Hear Directions</button>
+
+    <div class="bear-container" id="bear-container">
+        </div>
+
+    <div id="success-message">Great Job! You counted to 5! 🎉</div>
+
+    <script>
+        // Force Windows/Chrome to load voices properly
+        let voices = [];
+        function loadVoices() {
+            voices = window.speechSynthesis.getVoices();
+        }
+        // This event listener specifically catches the delayed voice loading on Windows
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                
+                const utterance = new SpeechSynthesisUtterance(text);
+                
+                // Try to find a friendly, standard English voice if available
+                if (voices.length > 0) {
+                    const englishVoice = voices.find(voice => voice.lang.includes('en-US') && voice.name.includes('Female')) 
+                                      || voices.find(voice => voice.lang.includes('en-US'))
+                                      || voices[0];
+                    utterance.voice = englishVoice;
+                }
+
+                utterance.rate = 0.85; 
+                utterance.pitch = 1.1; 
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Initialize voices on first load just in case they are already ready
+        loadVoices();
+
+        document.getElementById('play-directions-btn').addEventListener('click', function() {
+            speakText("Use your trackpad to click and count 5 bears.");
+        });
+
+        const bearSVG = `
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="20" cy="25" r="15" />
+                <circle cx="80" cy="25" r="15" />
+                <circle cx="20" cy="25" r="8" fill="#fff" opacity="0.3"/>
+                <circle cx="80" cy="25" r="8" fill="#fff" opacity="0.3"/>
+                <circle cx="50" cy="55" r="40" />
+                <circle cx="35" cy="45" r="5" fill="#333" />
+                <circle cx="65" cy="45" r="5" fill="#333" />
+                <ellipse cx="50" cy="65" rx="15" ry="10" fill="#fff" opacity="0.8"/>
+                <circle cx="50" cy="62" r="4" fill="#333" />
+                <path d="M 45 68 Q 50 72 55 68" stroke="#333" stroke-width="2" fill="transparent"/>
+            </svg>
+        `;
+
+        const container = document.getElementById('bear-container');
+        const successMessage = document.getElementById('success-message');
+        let clickCount = 0;
+
+        for (let i = 1; i <= 5; i++) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'bear-wrapper';
+
+            const bearIcon = document.createElement('div');
+            bearIcon.className = 'bear';
+            bearIcon.innerHTML = bearSVG;
+            
+            const numberLabel = document.createElement('div');
+            numberLabel.className = 'number-label';
+            numberLabel.innerText = i;
+
+            bearIcon.addEventListener('click', function() {
+                if (!this.classList.contains('clicked')) {
+                    this.classList.add('clicked');
+                    numberLabel.classList.add('visible');
+                    clickCount++;
+                    
+                    speakText(i.toString());
+
+                    if (clickCount === 5) {
+                        setTimeout(() => {
+                            successMessage.classList.add('visible-message');
+                            speakText("Great job! You counted to five!");
+                        }, 800); 
+                    }
+                }
+            });
+
+            wrapper.appendChild(bearIcon);
+            wrapper.appendChild(numberLabel);
+            container.appendChild(wrapper);
+        }
+    </script>
+</body>
+</html>
